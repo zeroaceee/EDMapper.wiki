@@ -166,3 +166,6 @@ lea rbp,[rbp-6]
 * so this instruction will calculate all of that and store that address in rbp
 
 then we call rbp to jump to original function call and call the function (note: that after executing that we will return to our shellcode once more) then we will return to the return address and continue execution normally.
+
+
+I hope that i made it understanble for everyone since i never found an article explaining to this depth and also i never saw any iat injectors calling original functions when they are executing there shellcodes.
