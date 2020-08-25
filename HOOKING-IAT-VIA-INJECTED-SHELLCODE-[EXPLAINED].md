@@ -30,3 +30,36 @@ because some registers will contain information such as _arguments_ that should 
 
 ## step 2 : the actual hooking
 
+* ***[note]*** counting bytes is tricky and i found out the easiest way to do is 
+start from the first element in the array which will be ***0*** and start counting until you reach the byte that you want to start filling address's from and you will see how from the examples below.
+
+``` c++
+         0x48, 0xB8, 0xFF, 0x00, 0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0xFF,// mov rax,0xff00efbeadde00ff [entry-address-place-holder]                       
+         0x48, 0x31, 0xD2, // xor rdx,rdx (clean register)
+	 0x48, 0x83, 0xC2, 0x01, // add rdx,byte
+	 0x48, 0x83, 0xEC, 0x28, // sub rsp,0x28 (align the stack and shadow space allocation)
+	 0xFF, 0xD0, // call rax
+	 0x48, 0x83, 0xC4, 0x28, // add rsp,0x28
+	 0x48, 0xB8, 0xFF, 0x00, 0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0xFF, // mov rax,0xff00efbeadde00ff [original-iat-ptr-address-place-holder]
+	 0x48, 0xBA, 0xFF, 0x00, 0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0xFF, // mov rdx,0xff00efbeadde00ff [iat-func-address-place-holder]
+	 0x48, 0x89, 0x10, // mov [rax],rdx (write address from rdx to memory at rax)
+	 0xC6, 0x05, 0x0D, 0x00, 0x00, 0x00, 0x01, // mov byte ptr [rip+0xd], 1 (0xd == dec 13)
+	 0x48, 0x8D, 0x05, 0x00, 0x00, 0x00, 0x00, // lea rax,[rip]
+	 0x48, 0x8D, 0x40, 0x08, // lea rax,[rax+8]
+         0xFF, 0xE0, // jmp rax
+         0x00, 0x00, // add BYTE PTR [rax],al
+```
+
+_lets understand what each line does_ first we move the address `0xff00efbeadde00ff` to ***rax reigster***
+
+``` assembly
+   mov rax,0xff00efbeadde00ff
+```
+
+we will be filling this in `edmapper.cpp` with address of where we want to jmp to so we can start executing our entrypoint of our dll
+
+code from edmapper : 
+``` c++
+auto entrypoint_jmp = reinterpret_cast<std::uintptr_t>(this->m_image) + 0x1020;
+assembly::shellcode_insert_address<std::uintptr_t>(assembly::DLL_ENTRY_POINT, entrypoint_jmp);
+```
