@@ -139,10 +139,30 @@ we are basically restoring the original function address to the function pointer
 
 
 ```c++
-// call original function?
-		0x48, 0x89, 0xE5, // mov rbp,rsp (no need to push rsp , rbp , rip explain)
+		0x48, 0x89, 0xE5, // mov rbp,rsp
 		0x48, 0x8B, 0x6D, 0x00, // mov rbp,[rbp]
 		0x48, 0x8D, 0x6D, 0xFA, // lea rbp,[rbp-6] <- this has our call instruction
 		0xFF, 0xD5, // call rbp
 		0xC3 // ret
 ```
+
+## calling original function.
+
+```assembly
+mov rbp,rsp 
+```
+* we are copying the stack pointer address to rbp register we are using rbp register since i found out that its the perfect register to use without corrupting other function's calls/operations since the rbp is generally used to save the stack pointer and enabling functions to create there own stack frames and it get's overwritten everytime a function gets called or moved but no function uses it as it is.
+
+```assembly
+mov rbp,[rbp]
+```
+
+* since rbp now points at the same stack pointer address we want to read what it is pointing? at which address? so we dereference it get the address and store it in rbp register
+
+```assembly
+lea rbp,[rbp-6]
+```
+* now rbp will contains the (return address) that got pushed to the stack when the CALL instruction called our hijacked function pointer and basically the (return address) will be the address of the instruction after the CALL instruction that got called so to call original function we subtract 6 bytes which is the difference between (return address) and Call instruction address to make it easier its the size of CALL instruction.
+* so this instruction will calculate all of that and store that address in rbp
+
+then we call rbp to jump to original function call and call the function (note: that after executing that we will return to our shellcode once more) then we will return to the return address and continue execution normally.
