@@ -97,4 +97,23 @@ we are basically restoring the original function address to the function pointer
          0x00, 0x00, // add BYTE PTR [rax],al
 ```
 
+``` assembly
+   mov byte ptr [rip+0xd], 1
+```
+* what we are doing here is we are writing 1 bit to a byte address located at ***rip+0xd hexadecimal or rip+13 in decimal number*** which will be at the last instruction in the shellcode above which is `0x00, 0x00, // add BYTE PTR [rax],al` remember counting bytes? that's how we got our offset to it
+
+``` assembly
+   lea rax,[rip]
+```
+* please check  [this](https://stackoverflow.com/questions/1699748/what-is-the-difference-between-mov-and-lea) thread talking about the difference between lea and mov instructions since it confused me at first but after reading that thread it made since to me.
+* what is happening here is that we are calculating the address of rip register and moving it to rax register so rax now will contain the address of rip which is the address of next instruction to be executed.
+
+``` assembly 
+    lea rax,[rax+8]
+```
+* we are adding 8 bytes to rax register and remember that rax had the a rip address which was pointing to this instruction address in memory aka it was pointing to `lea rax,[rax+8]` instruction so to avoid executing the signal byte instruction we are going to calculate the address that should lead us to the instruction that comes after it so by adding 8 bytes we are counting from ***0*** starting from `0x48, 0x8D, 0x40, 0x08` aka `lea rax,[rax+8]` instruction in bytes up until the instruction after `0x00, 0x00` or aka `add BYTE PTR [rax],al` which if you try to count and calclulate it will give you 8 bytes.
+
+* then we are simply jumping to the address in rax register
+
+# final step : 
 
