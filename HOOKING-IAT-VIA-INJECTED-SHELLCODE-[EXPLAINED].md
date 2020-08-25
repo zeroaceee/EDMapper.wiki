@@ -115,5 +115,34 @@ we are basically restoring the original function address to the function pointer
 
 * then we are simply jumping to the address in rax register
 
-# final step : 
+# final step : calling original function and exiting
 
+```c++
+                0x41, 0x5F, // pop r15
+		0x41, 0x5E, // pop r14
+		0x41, 0x5D, // pop r13
+		0x41, 0x5C, // pop r12
+		0x41, 0x5B, // pop r11
+		0x41, 0x5A, // pop r10
+		0x41, 0x59, // pop r9
+		0x41, 0x58, // pop r8
+		0x5F, // pop rdi
+		0x5E, // pop rsi
+		0x5A, // pop rdx
+		0x59, // pop rcx
+		0x5B, // pop rbx
+		0x58, // pop rax
+		0x9D, // popf (restore flags)
+``` 
+
+* first we restore flags & registers that we saved before into the stack.
+
+
+```c++
+// call original function?
+		0x48, 0x89, 0xE5, // mov rbp,rsp (no need to push rsp , rbp , rip explain)
+		0x48, 0x8B, 0x6D, 0x00, // mov rbp,[rbp]
+		0x48, 0x8D, 0x6D, 0xFA, // lea rbp,[rbp-6] <- this has our call instruction
+		0xFF, 0xD5, // call rbp
+		0xC3 // ret
+```
