@@ -57,9 +57,44 @@ _lets understand what each line does_ first we move the address `0xff00efbeadde0
 ```
 
 we will be filling this in `edmapper.cpp` with address of where we want to jmp to so we can start executing our entrypoint of our dll
+this address is explained in [here](https://github.com/zeroaceee/EDMapper#shellcode-explanation)
 
 code from edmapper : 
 ``` c++
 auto entrypoint_jmp = reinterpret_cast<std::uintptr_t>(this->m_image) + 0x1020;
 assembly::shellcode_insert_address<std::uintptr_t>(assembly::DLL_ENTRY_POINT, entrypoint_jmp);
 ```
+`assembly::DLL_ENTRY_POINT` == int 25 
+
+if we started to count number of bytes from the start of our shellcode we will endup with the value 25 being the start of our place holder address 
+`0x48, 0xB8, 0xFF` <-[0xFF] == 25
+
+```c++
+         0x48, 0x31, 0xD2, // xor rdx,rdx (clean register)
+	 0x48, 0x83, 0xC2, 0x01, // add rdx,byte
+	 0x48, 0x83, 0xEC, 0x28, // sub rsp,0x28 (align the stack and shadow space allocation)
+	 0xFF, 0xD0, // call rax
+	 0x48, 0x83, 0xC4, 0x28, // add rsp,0x28
+```
+this part of shellcode is explained in [here](https://github.com/zeroaceee/EDMapper#shellcode-explanation)
+
+
+moving on to 
+``` c++
+         0x48, 0x89, 0x10, // mov [rax],rdx (write address from rdx to memory at rax)
+```
+
+what we are doing here is we are doing a writeMemory operation we are writting the ***original-function address*** to the ***original-function pointer***
+we are basically restoring the original function address to the function pointer so when we call it.so it doesn't jump back to our shellcode address but to the original function address.
+
+### step 3 : setup a signal byte to notify our mapper that our shellcode has finished execution
+
+``` c++
+         0xC6, 0x05, 0x0D, 0x00, 0x00, 0x00, 0x01, // mov byte ptr [rip+0xd], 1 (0xd == dec 13)
+	 0x48, 0x8D, 0x05, 0x00, 0x00, 0x00, 0x00, // lea rax,[rip]
+	 0x48, 0x8D, 0x40, 0x08, // lea rax,[rax+8]
+         0xFF, 0xE0, // jmp rax
+         0x00, 0x00, // add BYTE PTR [rax],al
+```
+
+
